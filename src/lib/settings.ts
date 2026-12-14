@@ -402,6 +402,12 @@ export const defaultVariableConfig16: Variable16[] = [
     value: 32,
   },
   {
+    key: 'Connector1-PhasesConnected',
+    description:
+      'Meta data about the mains phases connected to connector 1 (L1L2L3 or L1), as Alfen reports them',
+    value: 'L1L2L3',
+  },
+  {
     key: 'Connector2-Type',
     description: 'Meta data about connector type on connector 2',
     value: 'Type 2 socket',
@@ -410,6 +416,12 @@ export const defaultVariableConfig16: Variable16[] = [
     key: 'Connector2-MaxCurrent',
     description: 'Meta data about max current on connector 2',
     value: 32,
+  },
+  {
+    key: 'Connector2-PhasesConnected',
+    description:
+      'Meta data about the mains phases connected to connector 2 (L1L2L3 or L1), as Alfen reports them',
+    value: 'L1L2L3',
   },
   {
     key: 'AuthorizeRemoteTxRequests',
