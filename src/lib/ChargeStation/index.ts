@@ -607,7 +607,7 @@ export class Session {
     if (
       this.meterValuesInterval === 0 ||
       (this.lastMeterValuesTimestamp &&
-        clock.secondsSince(this.lastMeterValuesTimestamp) <
+        Math.round(clock.secondsSince(this.lastMeterValuesTimestamp)) <
           this.meterValuesInterval)
     ) {
       return;

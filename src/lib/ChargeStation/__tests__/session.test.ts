@@ -8,7 +8,7 @@ jest.mock('utils/env', () => ({}));
 jest.mock('@road-labs/ocmf-crypto-noble', () => ({ Crypto: class {} }));
 jest.mock('@road-labs/ocmf', () => ({ Signer: class {} }));
 
-// the simulation clock starts an interval on import; Jest 28 cannot fake performance on Node 22, where it is read-only
+// Jest 28 cannot fake performance on Node 22, where it is read-only
 jest.useFakeTimers({ doNotFake: ['performance'] });
 
 function createChargeStationStub(settings: Partial<Settings>): ChargeStation {
@@ -86,5 +86,31 @@ describe('Session', () => {
     await ticking;
 
     expect(session.stateOfCharge).toBeCloseTo(51);
+  });
+
+  it('sends meter values on the interval, also when the timer is a few milliseconds early', async () => {
+    const emitEvent = jest.fn();
+    const session = new Session(
+      1,
+      { uid: 'FF88888801', authorizationType: 'rfid' },
+      { emitEvent } as unknown as ChargeStationEventEmitter,
+      createChargeStationStub({
+        maxPowerKw: 11,
+        carBatteryKwh: 40,
+        carBatteryStateOfCharge: 30,
+      })
+    );
+    const tickAfter = async (ms: number) => {
+      jest.advanceTimersByTime(ms);
+      const ticking = session.tick(ms / 1000);
+      jest.advanceTimersByTime(100);
+      await ticking;
+    };
+
+    await tickAfter(1000);
+    await tickAfter(30_000);
+    await tickAfter(29_797); // 59.997 seconds after the first meter values
+
+    expect(emitEvent).toHaveBeenCalledTimes(2);
   });
 });

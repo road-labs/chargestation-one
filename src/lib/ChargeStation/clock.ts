@@ -1,24 +1,17 @@
-// Class representing clock, used to enable 'time travel' in the simulation
-class Clock {
-  protected nowDate: Date;
-  protected clockInterval?: ReturnType<typeof setInterval>;
-  protected speed: number = 1;
-  protected tickFrequency?: number; // updates per second
+// At a high speed, sessions would otherwise tick hundreds of times per second
+const MIN_INTERVAL_MS = 100;
 
-  constructor() {
-    this.nowDate = new Date();
-    this.tickWithFrequency(1);
-  }
+// Class representing clock, used to enable 'time travel' in the simulation.
+// The time follows from how much real time has passed. Counting timer ticks falls behind, because browsers pause the
+// timers of inactive tabs and of a computer that sleeps.
+class Clock {
+  protected setTo: number = Date.now(); // the simulated time at the moment of `setAt`
+  protected setAt: number = Date.now(); // real time
+  protected speed: number = 1;
 
   public setSpeed(speed: number) {
+    this.setNow(this.now());
     this.speed = speed;
-    // the tick frequency is proportional to speed, with a min of 1 and a max of 10
-    // - speed 1  = 1 update / second
-    // - speed 5  = 1 update / second
-    // - speed 10 = 2 updates / second
-    // - speed 15 = 3 updates / second
-    // etc
-    this.tickWithFrequency(Math.max(1, Math.min(10, speed / 5)));
   }
 
   public getSpeed() {
@@ -26,7 +19,7 @@ class Clock {
   }
 
   public secondsSince(since: Date) {
-    return Math.round((this.nowDate.getTime() - since.getTime()) / 1000);
+    return (this.now().getTime() - since.getTime()) / 1000;
   }
 
   public reset() {
@@ -34,11 +27,12 @@ class Clock {
   }
 
   public setNow(date: Date) {
-    this.nowDate = date;
+    this.setTo = date.getTime();
+    this.setAt = Date.now();
   }
 
   public now() {
-    return new Date(this.nowDate);
+    return new Date(this.setTo + (Date.now() - this.setAt) * this.speed);
   }
 
   public setInterval(
@@ -51,20 +45,6 @@ class Clock {
 
   public adjustBySpeed(input: number): number {
     return Math.floor(input / this.speed);
-  }
-
-  private tickWithFrequency(tickFrequency: number) {
-    if (tickFrequency === this.tickFrequency) {
-      return; // no change
-    }
-    if (this.clockInterval) {
-      clearInterval(this.clockInterval);
-    }
-    const ms = Math.round(1000 / tickFrequency);
-    this.tickFrequency = tickFrequency;
-    this.clockInterval = setInterval(() => {
-      this.nowDate.setTime(this.nowDate.getTime() + ms * this.speed);
-    }, ms);
   }
 }
 
@@ -93,13 +73,16 @@ class Interval {
 
   protected tick() {
     if (this.continue) {
-      this.timeoutHandle = setTimeout(() => {
-        if (!this.continue) {
-          return;
-        }
-        this.callback();
-        this.tick();
-      }, this.interval / this.clock.getSpeed());
+      this.timeoutHandle = setTimeout(
+        () => {
+          if (!this.continue) {
+            return;
+          }
+          this.callback();
+          this.tick();
+        },
+        Math.max(MIN_INTERVAL_MS, this.interval / this.clock.getSpeed())
+      );
     }
   }
 }
