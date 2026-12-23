@@ -13,6 +13,7 @@ import NidecOCPP16 from 'lib/ChargeStation/configurations/nidec-ocpp-16';
 import AutelOCPP16 from 'lib/ChargeStation/configurations/autel-ocpp-16';
 import ABBOCPP16 from 'lib/ChargeStation/configurations/abb-ocpp-16';
 import IESOCPP16 from 'lib/ChargeStation/configurations/ies-ocpp-16';
+import KstarOCPP16 from 'lib/ChargeStation/configurations/kstar-ocpp-16';
 
 const options = {
   'default-ocpp1.6': DefaultOCPP16,
@@ -30,6 +31,7 @@ const options = {
   'autel-ocpp1.6': AutelOCPP16,
   'abb-ocpp1.6': ABBOCPP16,
   'ies-ocpp1.6': IESOCPP16,
+  'kstar-ocpp1.6': KstarOCPP16,
 };
 
 // A model without its own configuration, such as one set only to match a device type in the CPMS, uses the default.
