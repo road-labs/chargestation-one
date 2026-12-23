@@ -9,10 +9,17 @@ type Ocpp16SampledValue = NonNullable<
   StopTransactionRequest['transactionData']
 >[number]['sampledValue'][number];
 
-const sendStopTransaction: ChargeStationEventHandler = async ({
-  chargepoint,
-  session,
-}) => {
+// Turns the signed OCMF into the SignedData value a model sends, for models that don't send it as it is.
+export type SignedDataFormatter = (
+  signedData: string,
+  chargepoint: ChargeStation
+) => Promise<string>;
+
+export const writeStopTransaction = async (
+  chargepoint: ChargeStation,
+  session: Session,
+  formatSignedData?: SignedDataFormatter
+) => {
   chargepoint.sessions[session.connectorId].isStoppingSession = true;
 
   chargepoint.sessions[session.connectorId].tickInterval?.stop();
@@ -54,7 +61,13 @@ const sendStopTransaction: ChargeStationEventHandler = async ({
               unit: startReading.unit,
             },
             ...(havePrivateKey && ocmfSigFormat === 'SR'
-              ? [await signOcpp16TransactionStart(session, chargepoint)]
+              ? [
+                  await signOcpp16TransactionStart(
+                    session,
+                    chargepoint,
+                    formatSignedData
+                  ),
+                ]
               : []),
           ],
         },
@@ -81,7 +94,8 @@ const sendStopTransaction: ChargeStationEventHandler = async ({
                   await signOcpp16TransactionEnd(
                     session,
                     chargepoint,
-                    ocmfSigFormat === 'MR'
+                    ocmfSigFormat === 'MR',
+                    formatSignedData
                   ),
                 ]
               : []),
@@ -95,35 +109,50 @@ const sendStopTransaction: ChargeStationEventHandler = async ({
 
 const signOcpp16TransactionStart = async (
   session: Session,
-  chargepoint: ChargeStation
+  chargepoint: ChargeStation,
+  formatSignedData?: SignedDataFormatter
 ): Promise<Ocpp16SampledValue> =>
   buildOcmfSampledValue(
     await signMeterReadings(chargepoint, session, { includeStart: true }),
-    'Transaction.Begin'
+    'Transaction.Begin',
+    chargepoint,
+    formatSignedData
   );
 
 const signOcpp16TransactionEnd = async (
   session: Session,
   chargepoint: ChargeStation,
-  includeStart: boolean
+  includeStart: boolean,
+  formatSignedData?: SignedDataFormatter
 ): Promise<Ocpp16SampledValue> =>
   buildOcmfSampledValue(
     await signMeterReadings(chargepoint, session, {
       includeStart,
       includeEnd: true,
     }),
-    'Transaction.End'
+    'Transaction.End',
+    chargepoint,
+    formatSignedData
   );
 
-const buildOcmfSampledValue = (
+const buildOcmfSampledValue = async (
   signedData: string,
-  context: Ocpp16SampledValue['context']
-): Ocpp16SampledValue => ({
-  value: signedData,
+  context: Ocpp16SampledValue['context'],
+  chargepoint: ChargeStation,
+  formatSignedData?: SignedDataFormatter
+): Promise<Ocpp16SampledValue> => ({
+  value: formatSignedData
+    ? await formatSignedData(signedData, chargepoint)
+    : signedData,
   context,
   format: 'SignedData',
   measurand: 'Energy.Active.Import.Register',
   unit: 'Wh',
 });
+
+const sendStopTransaction: ChargeStationEventHandler = ({
+  chargepoint,
+  session,
+}) => writeStopTransaction(chargepoint, session);
 
 export default sendStopTransaction;
