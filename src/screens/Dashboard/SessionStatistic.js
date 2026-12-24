@@ -50,9 +50,11 @@ export function SessionStatistic({
 }
 
 function formatTime(durationSeconds) {
-  const hours = Math.floor(durationSeconds / 3600);
-  const minutes = Math.floor((durationSeconds % 3600) / 60);
-  const seconds = durationSeconds % 60;
+  // the session counts fractional seconds, so that the energy it charges stays exact
+  const totalSeconds = Math.floor(durationSeconds);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
 
   return `${hours}h ${minutes}m ${seconds}s`;
 }
